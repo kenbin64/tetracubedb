@@ -20,10 +20,7 @@
   "author": "KensGames",
   "license": "MIT",
   "dependencies": {
-    "bcrypt": "^6.0.0",
     "better-sqlite3": "^9.4.3",
-    "cors": "^2.8.5",
-    "dotenv": "^16.0.3",
     "express": "^4.18.2",
     "ws": "^8.20.0"
   },

@@ -1,0 +1,18 @@
+# Example Cloudflare Tunnel ingress for tetracubedb.com.
+# Goes at ~/.cloudflared/config.yml on the PC after you create the tunnel (see README phase 4).
+# Replace <TUNNEL_UUID> and <user> with your real values. No router ports are opened: cloudflared
+# dials out to Cloudflare, and Cloudflare sends requests back down that connection.
+
+tunnel: <TUNNEL_UUID>
+credentials-file: /home/<user>/.cloudflared/<TUNNEL_UUID>.json
+
+# WebSockets (the FastTrack relay) work over the tunnel with no extra setting.
+ingress:
+  - hostname: tetracubedb.com
+    service: http://localhost:4747
+  - hostname: www.tetracubedb.com
+    service: http://localhost:4747
+  # Optional: tunnel SSH so it can be reached without opening port 22.
+  # - hostname: ssh.tetracubedb.com
+  #   service: ssh://localhost:22
+  - service: http_status:404
