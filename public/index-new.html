@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TetraCubeDB · give AI a memory without the data farm</title>
+<meta name="description" content="TetraCubeDB is a database that is a manifold: a 3D grid of pointers, each cell a stack of deltas, deduped, laid out so near means alike, self-healing by neighbor. A compact memory for AI that grows with change, not repetition.">
+<link rel="canonical" href="https://tetracubedb.com/">
+<style>
+:root{--bg:#0a0e15;--panel:#141b25;--edge:#27323f;--txt:#e7eef6;--mut:#8593a3;--acc:#7cc4ff;--ok:#5fd39a;--gold:#e3b86b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -8%,#13202f,#0a0e15 58%);color:var(--txt);font-family:"Segoe UI",system-ui,sans-serif;line-height:1.65;min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:32px 22px 70px}
+.who{font-family:ui-monospace,monospace;color:var(--acc);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+h1{font-size:38px;letter-spacing:-.6px;margin:8px 0 8px;line-height:1.1}
+.lede{color:var(--mut);font-size:16.5px;max-width:700px;line-height:1.7}.lede b{color:var(--txt)}
+.eq{font-family:ui-monospace,Consolas,monospace;color:var(--acc)}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 0}
+.pill{font-family:ui-monospace,monospace;font-size:11.5px;border:1px solid var(--edge);border-radius:20px;padding:3px 11px;color:var(--mut)}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btn{display:inline-block;text-decoration:none;border:1px solid var(--edge);border-radius:10px;padding:10px 16px;font-size:14px;color:var(--txt);background:#0e1218;font-weight:600}
+.btn.primary{background:var(--acc);color:#06121f;border-color:var(--acc)}
+.btn:hover{border-color:var(--acc)}
+h2{font-size:22px;margin:46px 0 10px;border-top:1px solid var(--edge);padding-top:26px}
+.sub{color:var(--mut);font-size:14px;max-width:700px;margin:0 0 18px}
+.mech{display:grid;grid-template-columns:170px 1fr;gap:14px 18px;align-items:start}
+@media(max-width:680px){.mech{grid-template-columns:1fr}}
+.mech .name{font-weight:700}.mech .name small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.mech p{margin:0;font-size:14.5px}.mech .g{color:var(--ok);font-size:12.5px;font-family:ui-monospace,monospace}
+.tag{display:inline-block;font-family:ui-monospace,monospace;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;border-radius:5px;padding:2px 7px}
+.est{color:#06140c;background:#5fd39a}.mine{color:#1a1410;background:#e3b86b}
+.bound{background:#1a1410;border:1px solid #5a4326;border-left:3px solid #d9a441;border-radius:11px;padding:14px 18px;color:#e8d4b2;font-size:14px;line-height:1.6;margin-top:22px}
+.bound b{color:#ffd98a}
+.foot{margin-top:34px;border-top:1px solid var(--edge);padding-top:18px;color:#6c7c8c;font-size:12.5px;line-height:1.6}
+a.inline{color:var(--acc)}
+.cellgrid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:center;margin-top:6px}
+@media(max-width:680px){.cellgrid{grid-template-columns:1fr}}
+.cellgrid ul{font-size:14px;line-height:1.7;padding-left:18px;margin:10px 0}
+.cellgrid li{margin-bottom:7px}
+</style>
+</head>
+<body><div class="wrap">
+
+  <div class="who">⨳ TetraCubeDB</div>
+  <h1>Give AI a memory without the data farm.</h1>
+  <p class="lede">Most ways to give an AI a memory mean <b>storing everything</b>: every fact, every snapshot, every
+    embedding, in racks of disk. TetraCubeDB takes the other road. It is a database that <b>is a manifold</b>: a grid
+    where each cell points to the thing instead of copying it, keeps only what <b>changed</b>, and lays everything out so
+    that <b>near means alike</b>. The memory grows with <b>change and novelty</b>, not with reads and repetition.</p>
+  <div class="tagrow">
+    <span class="pill">the database is the manifold</span>
+    <span class="pill">store deltas, not snapshots</span>
+    <span class="pill">no dupes, pointers share values</span>
+    <span class="pill">self-healing by neighbor</span>
+  </div>
+  <div class="cta">
+    <a class="btn primary" href="/agent/">Open the portal</a>
+    <a class="btn" href="https://dimensionalprogramming.com/the-shape-of-things.html" target="_blank" rel="noopener">The thinking behind it</a>
+  </div>
+
+  <h2>How it stays small</h2>
+  <p class="sub">Five mechanisms. Each is a known, sturdy idea; the contribution is running them as one manifold. Tagged <span class="tag est">Established</span> for the underlying mechanism, <span class="tag mine">Mine</span> for the framing.</p>
+  <div class="mech">
+    <div class="name">A cell is a place<small>m = x &middot; y &middot; z</small></div>
+    <div><p>The database is a grid, length by width by height. A cell <span class="eq">m</span> at <span class="eq">x&middot;y&middot;z</span> holds a <b>pointer to the object, not a copy</b>. Position carries meaning.</p><span class="g">spatial index</span></div>
+
+    <div class="name">Depth is a stack of deltas<small>top = now</small></div>
+    <div><p>Each cell's depth is a <b>stack of changes</b>. The top of the stack is the current value; the rest is its history. You store what <b>changed</b>, and rebuild the present from the top, so memory tracks change, not size.</p><span class="g">event sourcing / MVCC</span></div>
+
+    <div class="name">No dupes<small>pointers share values</small></div>
+    <div><p>Identical values are stored <b>once</b> and pointed to from every context that needs them. One value, many pointers. The same fact in two places costs one copy, not two.</p><span class="g">content-addressed storage</span></div>
+
+    <div class="name">Near means alike<small>relationships are short hops</small></div>
+    <div><p>Things are placed so the <b>closer they are, the more alike</b> they are, and related things sit nearby. You read relationships off position instead of storing a giant list of edges.</p><span class="g">vector space / manifold hypothesis</span></div>
+
+    <div class="name">It nests and self-heals<small>know your neighbors</small></div>
+    <div><p>A whole cell <span class="eq">m</span> can become a single point at the next level up, so it nests. And every cell <b>knows its neighbors</b>, which gives propagation and self-healing: news travels edge to edge, and a damaged cell is patched from the cells around it.</p><span class="g">CRDT / gossip</span></div>
+  </div>
+
+  <h2>Why this is a good memory for AI</h2>
+  <p class="sub">AI already thinks in this shape: meaning as position in a space, near things alike. A manifold store and a model line up.</p>
+  <p style="font-size:15px;max-width:700px">An AI memory should hold a lot of relationships and a long history without holding a lot of bytes. TetraCubeDB does that three ways at once: it <b>dedupes</b> (one fact, many pointers), it keeps <b>deltas</b> (the changes, not endless snapshots), and it makes relationships <b>implicit in position</b> (near means alike), so there is no exploding edge list to store. The model is handed only the slice it needs, which is fewer tokens, and the slice is grounded in what is actually stored, which leaves less room to make things up.</p>
+  <p style="font-size:15px;max-width:700px">And each cell is a <b>closed box</b>: the outside sees only the value it exposes (the <span class="eq">m</span>), while everything inside, its deltas and its parts, is <b>contained</b>, reachable only by opening it with the right access. Encapsulation here is privacy and security, for free, the same shape that makes a unit reusable makes it safe.</p>
+
+  <h2>The cell is a Schwarz Diamond unit</h2>
+  <p class="sub">Instead of a plain cubic grid, each cell is a <b>Schwarz Diamond</b> minimal-surface unit, the same shape that holds the rest of this together. <span class="tag est">Established</span> the surface and its properties; <span class="tag mine">Mine</span> using it as the database cell.</p>
+  <div class="cellgrid">
+    <div>
+      <p style="font-size:15px;margin-top:0">Tested and confirmed on the real unit, with the estimator first validated against a sphere, a plane, and a catenoid so the verdict is trustworthy:</p>
+      <ul>
+        <li><b>Two interwoven networks.</b> The surface splits each cell into two single, interpenetrating channels (cyan and violet in the model). Run <b>values</b> through one and <b>history and deltas</b> through the other and they never collide, two data planes in one volume.</li>
+        <li><b>Stacks seamlessly.</b> Opposite faces match exactly, so units tile into any size with no gap at the seam, measured 100% continuous on all three axes. Drag the slider and watch the seams disappear.</li>
+        <li><b>Saddle everywhere, evenly connected.</b> Every point is a saddle, and each cell meets four neighbours in the symmetric diamond pattern, so propagation and self-healing spread with no axis bias.</li>
+      </ul>
+      <p style="font-size:12.5px;color:var(--mut)"><span class="tag mine">Honest</span> This is the cell's <b>topology</b>, not a speed or storage claim, those are unchanged. And it is a true Schwarz Diamond unit modeled close to the ideal minimal surface, not a math-exact one (verified: every point a saddle, two congruent networks, seamless tiling; mean curvature small but not zero).</p>
+    </div>
+    <div>
+      <canvas id="stack" style="width:100%;height:360px;background:radial-gradient(ellipse at 50% 40%,#0d1626,#070b13);border:1px solid var(--edge);border-radius:14px;display:block"></canvas>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12.5px;color:var(--mut)">
+        <span>1 unit</span><input id="stackN" type="range" min="1" max="4" value="2" step="1" style="flex:1;accent-color:var(--acc)"><span>4&times;4&times;4</span>
+        <span id="stackLabel" style="font-family:ui-monospace,monospace;color:var(--acc);min-width:118px;text-align:right"></span>
+      </div>
+    </div>
+  </div>
+
+  <h2>It hardens on the way in</h2>
+  <p class="sub">The same Schwarz Diamond principle, applied before anything is stored: minimal material, maximum substance.</p>
+  <p style="font-size:15px;max-width:700px">Before a document or a fact is stored, TetraCubeDB hardens it. The deterministic pass <b>cuts the fluff and flags the weak or unsupported claims</b>, so you keep substance, not padding, and <b>minimizes the tokens</b>, so you keep the fewest that carry the meaning. An optional judgment pass, run on any AI through a short directive, checks what is actually supported. What enters the manifold is already <b>minimal material and maximum substance</b>, which means less to store and a cleaner memory to draw on. Both passes are live and free to try on their own: the <a class="inline" href="https://valuesai.online/harden.html" target="_blank" rel="noopener">Hardener</a> and the <a class="inline" href="https://valuesai.online/token-minimizer.html" target="_blank" rel="noopener">Token Minimizer</a>.</p>
+
+  <h2>Networking: share the expression, not the data</h2>
+  <p class="sub">The same move across machines. Hold one common surface, and you only ever send the surface and its changes.</p>
+  <p style="font-size:15px;max-width:700px">To keep many machines in sync, the usual way is to copy the data between them, which is heavy. Here every machine holds the <b>same geometric expression</b>. A change is a small <b>distortion</b> of that surface, and because the values live <i>in</i> the surface, distorting it updates every value at once. So you share the <b>expression and its distortions</b>, a few numbers, and every machine <b>derives the same full state locally</b>. Sharing the expression shares the entire state, for everyone. No central server is needed: by the <b>Ms Kravitz rule</b>, each node passes distortions to its neighbors and patches from them, so changes travel edge to edge and the network heals itself.</p>
+  <p style="font-size:13px;color:var(--mut);max-width:700px"><span class="tag est">Established</span> This is deterministic replication: share a seed and the sequence of changes, and identical inputs produce identical state on every node, byte for byte. It is how lockstep netcode and event-sourced systems already stay in sync. <span class="tag mine">Mine</span> is carrying the state as a shared geometric surface and treating each change as a distortion of it. It is demonstrated in the <a class="inline" href="https://valuesai.online/metronome.html" target="_blank" rel="noopener">SyncBeat metronome</a>, which shares one tiny beat definition and lets every player derive the same beat locally, in time, streaming no audio. The catch is <b>determinism</b>: the expression and its changes must give the same result on every machine, and truly novel data that is not a function of the surface still has to be sent.</p>
+
+  <div class="bound">
+    <b>What it saves, what it costs, and the honest scope.</b> The saving is <b>hard-drive storage on the machine it runs
+    on</b>, not RAM; at run time it still processes normal bits and bytes. Today that is a <b>local</b> win: a large AI
+    memory that fits on modest hardware, with no rack of disk behind it. Storage is also the expensive part at
+    data-center scale, so the same principle, <b>if it were widely adopted</b>, would matter there too, but that is a
+    <b>direction, not something one local instance does</b>, and it is named as such. The honest tradeoff is <b>disk for
+    compute</b>: you spend CPU to walk the grid and rebuild the present from deltas, and self-healing adds a coordination
+    cost. It does not make a model smarter; it makes memory <b>cheaper and more reliable</b>, and a lean, grounded memory
+    reads, to a person, as a sharper assistant. The mechanisms are established; the manifold framing is the author's, and
+    every claim is meant to be checked.
+  </div>
+
+  <div class="foot">
+    TetraCubeDB &middot; a manifold database by Kenneth W. Bingham &middot; tetracubedb.com
+    <br><br>Concept and direction: Kenneth W. Bingham. Built with the help of Claude AI under a standing directive to be skeptical, to insist on proof, and to allow no claim that is not demonstrated in tested code. The ideas are the author's; the AI implemented and verified them, it did not originate them.
+  </div>
+</div>
+
+<script>
+// Stack-the-units demo: the real Schwarz D field sampled over an n x n x n block,
+// the two interpenetrating networks coloured by the sign of dF/dz. Cells tile with
+// no seam. Extraction runs once per slider change; each frame only rotates points.
+(function () {
+  var cv = document.getElementById('stack'); if (!cv) return;
+  var x = cv.getContext('2d'), Wd = 0, Hd = 0, dpr = window.devicePixelRatio || 1;
+  function size() { var r = cv.getBoundingClientRect(); Wd = r.width; Hd = r.height; cv.width = Wd * dpr; cv.height = Hd * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function F(a, b, c) { return Math.sin(a) * Math.sin(b) * Math.sin(c) + Math.sin(a) * Math.cos(b) * Math.cos(c) + Math.cos(a) * Math.sin(b) * Math.cos(c) + Math.cos(a) * Math.cos(b) * Math.sin(c); }
+  function Fz(a, b, c) { return Math.cos(c) * Math.cos(a - b) - Math.sin(c) * Math.sin(a + b); } // dF/dz: which network
+  var pts = [], L = 0;
+  function build(n) {
+    pts = []; L = 2 * Math.PI * n; var M = 40, h = L / M, half = L / 2, cap = 6000, found = [];
+    for (var i = 0; i <= M; i++) for (var j = 0; j <= M; j++) for (var k = 0; k <= M; k++) {
+      var a = i * h, b = j * h, c = k * h;
+      if (Math.abs(F(a, b, c)) < 0.09) found.push([a - half, b - half, c - half, Fz(a, b, c) >= 0 ? 1 : 0]);
+    }
+    var stride = Math.max(1, Math.floor(found.length / cap));
+    for (var p = 0; p < found.length; p += stride) pts.push(found[p]);
+    document.getElementById('stackLabel').textContent = n + '×' + n + '×' + n + ' · ' + pts.length + ' pts';
+  }
+  var ang = 0;
+  function frame() {
+    ang += 0.005;
+    x.clearRect(0, 0, Wd, Hd);
+    var ca = Math.cos(ang), sa = Math.sin(ang), ct = Math.cos(0.5), st = Math.sin(0.5);
+    var scale = 0.82 * Math.min(Wd, Hd) / L, cx = Wd / 2, cy = Hd / 2, proj = [];
+    for (var p = 0; p < pts.length; p++) {
+      var X = pts[p][0], Y = pts[p][1], Z = pts[p][2];
+      var rx = X * ca + Z * sa, rz = -X * sa + Z * ca;       // rotate about Y
+      var ry = Y * ct - rz * st, rz2 = Y * st + rz * ct;     // tilt about X
+      proj.push([cx + rx * scale, cy - ry * scale, rz2, pts[p][3]]);
+    }
+    proj.sort(function (a, b) { return b[2] - a[2]; });        // far first (painter)
+    for (var q = 0; q < proj.length; q++) {
+      var P = proj[q], near = 0.5 - P[2] / (1.4 * L);
+      near = near < 0 ? 0 : near > 1 ? 1 : near;
+      x.globalAlpha = 0.25 + 0.7 * near;
+      x.fillStyle = P[3] ? '#7cf3ff' : '#c79aff';
+      var r = 1 + 1.8 * near; x.fillRect(P[0] - r / 2, P[1] - r / 2, r, r);
+    }
+    x.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  document.getElementById('stackN').addEventListener('input', function () { build(+this.value); });
+  window.addEventListener('resize', size);
+  size(); build(2); frame();
+})();
+</script>
+</body>
+</html>

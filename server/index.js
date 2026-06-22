@@ -46,6 +46,8 @@ const http = require('http');
 const store = require('./store');
 const gyroid = require('./gyroid_core');
 const processor = require('./processor');
+const { createCapsuleRouter } = require('./capsule_api');
+const { createSqliteBackend } = require('./capsule-store');
 const { requireAuth, requireAdmin, checkNamespace } = require('./auth');
 const {
   DEFAULT_NAMESPACE,
@@ -521,6 +523,20 @@ app.get('/v1/tables/:ns', requireAuth, (req, res) => {
   if (!checkNamespace(req.client, ns)) return res.status(403).json({ error: 'Namespace not permitted' });
   res.json(store.listTables(ns));
 });
+
+// ── Dataset capsules ──────────────────────────────────────────────────────────
+// Store the pattern, not the bytes. In this mode the server encodes what it receives
+// and decodes what it sends (no client software). An optional x-capsule-passphrase
+// header encrypts the dataset at rest; the server never stores the passphrase.
+//   POST   /v1/dataset/:ns/:key        body { values:int[], shape?:{w,h} }
+//   GET    /v1/dataset/:ns/:key        -> { values:int[], n, lens }
+//   GET    /v1/dataset/:ns/:key/info   -> { lens, type, n, bytes, sealed }
+//   DELETE /v1/dataset/:ns/:key
+app.use('/v1/dataset', createCapsuleRouter({
+  backend: createSqliteBackend(store.db),
+  requireAuth,
+  checkNamespace,
+}));
 
 // ── Admin ─────────────────────────────────────────────────────────────────────
 
