@@ -15,6 +15,7 @@
  */
 const ingestor = require('./ingestor');
 const secure = require('./secure-capsule');
+const codec = require('./codec');
 
 // ---- testable core: store encodes, fetch decodes -------------------------------
 function datasetOps(backend) {
@@ -37,6 +38,13 @@ function datasetOps(backend) {
       return { capsule: stored, info: (backend.info ? backend.info(key) : null) || {} };
     },
     info(key) { return backend.info ? backend.info(key) : null; },
+    // Comparison mode: the server reconstructs the values from the capsule itself. Only possible
+    // for an unsealed capsule; a sealed one is decrypted only on the client, with the passphrase.
+    decodeOnServer(key) {
+      const stored = backend.get(key);
+      if (!stored) return null;
+      return codec.decode(stored);
+    },
     has(key) { return backend.has(key); },
     del(key) { return backend.del(key); },
     keys() { return backend.keys(); },
@@ -72,6 +80,22 @@ function createCapsuleRouter({ backend, requireAuth, checkNamespace }) {
       sealed: !!info.sealed, lens: info.lens, type: info.type, n: info.n, bytes: info.bytes,
       decode: 'client-side: base64-decode, decrypt if sealed, then client/decode.js',
     });
+  });
+
+  // Comparison mode: server-side decode. The server reconstructs the values and returns them.
+  // This is the baseline to compare against client-side decode; it spends server CPU and puts
+  // the full data on the wire. A sealed capsule cannot be decoded here (it has no passphrase).
+  router.get('/:ns/:key/values', requireAuth, (req, res) => {
+    const { ns, key } = req.params;
+    if (!checkNamespace(req.client, ns)) return res.status(403).json({ error: 'Namespace not permitted' });
+    const info = ops.info(k(ns, key));
+    if (!info) return res.status(404).json({ error: 'Not found' });
+    if (info.sealed) return res.status(409).json({ error: 'sealed capsule: the server cannot decode it; decode on the client with the passphrase' });
+    try {
+      const values = ops.decodeOnServer(k(ns, key));
+      return res.json({ ok: true, n: values.length, lens: info.lens, type: info.type,
+        values: Array.from(values), decode: 'server-side (comparison baseline)' });
+    } catch (e) { return res.status(500).json({ error: e.message }); }
   });
 
   router.get('/:ns/:key/info', requireAuth, (req, res) => {
