@@ -46,8 +46,19 @@ async function inflate(bytes, comp) {
   if (comp === 'brotli') throw new Error('brotli capsule needs a bundled brotli decoder; serve deflate for zero-install decode');
   throw new Error('unknown compressor: ' + comp);
 }
+// Web Crypto is a global in browsers and in Node 20+. Node 18 lacks the global, so fall back
+// to its built-in Web Crypto. The dynamic import is only ever reached under Node (a browser
+// takes the first branch), so the browser path stays zero-install with nothing to fetch.
+let _subtle;
+async function subtleCrypto() {
+  if (_subtle) return _subtle;
+  if (typeof crypto !== 'undefined' && crypto.subtle) _subtle = crypto.subtle;
+  else _subtle = (await import('node:crypto')).webcrypto.subtle;
+  return _subtle;
+}
 async function sha256hex(bytes) {
-  const h = await crypto.subtle.digest('SHA-256', bytes);
+  const subtle = await subtleCrypto();
+  const h = await subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
