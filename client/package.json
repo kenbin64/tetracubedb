@@ -1,0 +1,10 @@
+{
+  "name": "tetracubedb-client",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero-install, web-standard TetraCubeDB capsule decoder (browser and Node 18+ ESM).",
+  "exports": {
+    "./decode": "./decode.js",
+    "./json-capsule": "./json-capsule.js"
+  }
+}
