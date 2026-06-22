@@ -52,6 +52,17 @@ const info = ops.info('sci::field-1');
 ok(info && info.lens && info.n === values.length, 'info() reports lens and count without decoding');
 ok(ops.del('sci::field-1') && ops.fetchCapsule('sci::field-1') === null, 'delete removes the dataset');
 
+console.log('\n== Two ways: server-decode and client-decode agree, both lossless ==');
+const tw = field(48, 48);
+ops.store('cmp::field', tw, { shape: { w: 48, h: 48 } });
+const serverSide = Array.from(ops.decodeOnServer('cmp::field'));   // server reconstructs from the capsule
+const clientSide = clientRead('cmp::field');                       // client reconstructs from the same package
+ok(eqArr(tw, serverSide), 'server-decode reconstructs the original exactly');
+ok(eqArr(tw, clientSide), 'client-decode reconstructs the original exactly');
+ok(eqArr(serverSide, clientSide), 'the two decode paths produce byte-identical results');
+let serverSealedFailed = false; try { ops.decodeOnServer('sci::secret-1'); } catch (_) { serverSealedFailed = true; }
+ok(serverSealedFailed, 'a sealed capsule cannot be decoded on the server (only the client, with the passphrase)');
+
 console.log('\n== Input validation flows through (no silent data loss) ==');
 let floatRejected = false; try { ops.store('bad::floats', [1, 2.5, 3]); } catch (_) { floatRejected = true; }
 ok(floatRejected, 'non-integer values are refused at the API layer too');
