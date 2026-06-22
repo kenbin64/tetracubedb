@@ -37,7 +37,9 @@ function i32ToBytes(arr) {
 
 async function inflate(bytes, comp) {
   if (!comp || comp === 'deflate') {
-    const ds = new DecompressionStream('deflate-raw');
+    // 'deflate' (zlib/RFC 1950) is accepted by DecompressionStream on Node 18+ and every
+    // browser. We deliberately do NOT use 'deflate-raw', which only exists from Node 21.2.
+    const ds = new DecompressionStream('deflate');
     const ab = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
     return new Uint8Array(ab);
   }

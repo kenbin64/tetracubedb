@@ -32,8 +32,12 @@ const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 // uses the same stage), so we can never do worse than the status quo we ride on top of.
 const COMP = {
   deflate: {
-    pack: (buf) => zlib.deflateRawSync(buf, { level: 9 }),
-    unpack: (buf) => zlib.inflateRawSync(buf),
+    // zlib 'deflate' (RFC 1950, with header), NOT raw deflate. This is the format the
+    // web-standard DecompressionStream('deflate') accepts, so the zero-install client
+    // decoder works on Node 18+ and in every browser. Raw deflate ('deflate-raw') is only
+    // accepted by DecompressionStream from Node 21.2 onward, which would break older clients.
+    pack: (buf) => zlib.deflateSync(buf, { level: 9 }),
+    unpack: (buf) => zlib.inflateSync(buf),
   },
   brotli: {
     pack: (buf) => zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }),
